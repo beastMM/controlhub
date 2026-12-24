@@ -31,7 +31,18 @@ ControlHub auto-discovers your motherboard Super I/O chip (Nuvoton, ITE, Winbond
    ```
 3. **Visual Studio Build Tools / Roslyn** (for building from source via `scripts\build.ps1`).
 
-## Quick Start (Build & Run)
+## Quick Start
+
+### Option 1: Download Prebuilt Release (Recommended — No Compiler Needed)
+
+1. Install the signed **PawnIO** driver (once):
+   ```powershell
+   winget install namazso.PawnIO
+   ```
+2. Download `ControlHub-vX.Y.Z-win-x64.zip` from the [**Releases**](https://github.com/beastMM/controlhub/releases) page (built transparently via GitHub Actions, with `SHA256SUMS.txt`).
+3. Extract the ZIP and double-click **`Start-ControlHub.bat`** (accept UAC).
+
+### Option 2: Build from Source
 
 ```powershell
 # 1. Clone the repository

@@ -1,5 +1,6 @@
 # Build artifacts & compiled binaries
 bin/
+dist/
 obj/
 lib/
 *.exe
