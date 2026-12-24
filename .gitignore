@@ -1,0 +1,22 @@
+# Build artifacts & compiled binaries
+bin/
+obj/
+lib/
+*.exe
+*.dll
+*.pdb
+*.zip
+
+# Local user configs, telemetry dumps & logs
+config.json
+*.log
+selftest_*.txt
+sonda_*.json
+sonda_*.txt
+*.token
+
+# IDE / OS junk
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
