@@ -905,7 +905,8 @@ namespace ControlHub
                     {
                         if (loaded.GpuFan == null) loaded.GpuFan = new GpuFanConfig();
                         if (loaded.Channels == null) loaded.Channels = new List<ChannelConfig>();
-                        if (loaded.Profiles == null || loaded.Profiles.Count == 0)
+                        if (loaded.Profiles == null || loaded.Profiles.Count == 0 ||
+                            (loaded.Channels.Count == 0 && string.IsNullOrEmpty(loaded.HardwareSignature)))
                             loaded.Profiles = AppConfig.BuildUniversalProfiles();
                         return loaded;
                     }
