@@ -216,7 +216,7 @@ function createChannelCard(ch, live) {
   card.className = "ch-card" + (live.Identifying ? " identifying" : "");
   card.dataset.id = ch.Id;
 
-  const testLow = ch.Role === "pump" ? Math.max(75, ch.MinSafePct || 75) : 35;
+  const testLow = ch.Role === "pump" ? Math.max(30, ch.MinSafePct || 40) : 35;
   const div = ch.RpmDivisor || 1;
 
   card.innerHTML = `
@@ -232,7 +232,7 @@ function createChannelCard(ch, live) {
       <div class="ch-row">
         <span>Role:</span>
         <select data-field="Role">
-          <option value="pump" ${ch.Role === "pump" ? "selected" : ""}>AIO Pump (&ge;75%)</option>
+          <option value="pump" ${ch.Role === "pump" ? "selected" : ""}>AIO Pump (&ge;30% + Stall Guard)</option>
           <option value="radiator" ${ch.Role === "radiator" ? "selected" : ""}>Radiator</option>
           <option value="fan" ${ch.Role === "fan" ? "selected" : ""}>Fan</option>
           <option value="unused" ${ch.Role === "unused" ? "selected" : ""}>Unused (hidden)</option>
@@ -260,11 +260,11 @@ function createChannelCard(ch, live) {
           <option value="mix_cpu_gpu" ${ch.Source === "mix_cpu_gpu" ? "selected" : ""}>Mix CPU+GPU</option>
         </select>
         <span>Min%:</span>
-        <input type="number" data-field="MinSafePct" min="0" max="100" style="width:54px" value="${ch.MinSafePct}" />
+        <input type="number" data-field="MinSafePct" min="${ch.Role === "pump" ? 30 : 0}" max="100" style="width:54px" value="${ch.MinSafePct}" />
       </div>
       <div class="ch-row fixed-box ${ch.Mode === "fixed" ? "" : "hidden"}">
         <span>Fixed:</span>
-        <input type="range" data-field="FixedPct" min="${ch.Role === "pump" ? 75 : 20}" max="100" value="${ch.FixedPct}" />
+        <input type="range" data-field="FixedPct" min="${ch.Role === "pump" ? 30 : 20}" max="100" value="${ch.FixedPct}" />
         <b class="fixed-val">${Math.round(ch.FixedPct)}%</b>
       </div>
       <div class="curve-box ${ch.Mode === "curve" ? "" : "hidden"}">

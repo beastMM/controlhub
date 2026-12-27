@@ -9,10 +9,16 @@ namespace ControlHub
         public Queue<double> TempWindow = new Queue<double>();
         public double? EffectiveTempC;
         public double? LastOutputPct;
+        public bool HasSeenValidRpm;
+        public int ConsecutiveStallTicks;
+        public int StallRecoveryTicks;
     }
 
     public static class CurveEngine
     {
+        public const double PumpHardFloorPct = 30.0;
+        public const double PumpStallRpmThreshold = 300.0;
+
         public static double InterpolateCurve(List<CurvePoint> points, double tempC)
         {
             if (points == null || points.Count == 0)
@@ -42,12 +48,53 @@ namespace ControlHub
         public static double ClampSafe(double pct, double minSafe, double maxSafe, string role)
         {
             double hardFloor = string.Equals(role, "pump", StringComparison.OrdinalIgnoreCase)
-                ? Math.Max(65.0, minSafe)
+                ? Math.Max(PumpHardFloorPct, minSafe)
                 : Math.Max(0.0, minSafe);
             double upper = Math.Min(100.0, Math.Max(hardFloor, maxSafe));
             if (pct < hardFloor) return hardFloor;
             if (pct > upper) return upper;
             return pct;
+        }
+
+        /// <summary>
+        /// Active pump stall guard: if a pump with a working tachometer drops below 300 RPM
+        /// for 2 consecutive ticks while software-controlled, forces 100% recovery for 10 ticks.
+        /// </summary>
+        public static bool EvaluatePumpStall(ChannelConfig cfg, ChannelControlState state, double? currentRpm, double? activeTargetPct)
+        {
+            if (!string.Equals(cfg.Role, "pump", StringComparison.OrdinalIgnoreCase))
+            {
+                state.ConsecutiveStallTicks = 0;
+                state.StallRecoveryTicks = 0;
+                return false;
+            }
+
+            if (currentRpm.HasValue && currentRpm.Value >= PumpStallRpmThreshold)
+            {
+                state.HasSeenValidRpm = true;
+                state.ConsecutiveStallTicks = 0;
+                if (state.StallRecoveryTicks > 0)
+                    state.StallRecoveryTicks--;
+                return state.StallRecoveryTicks > 0;
+            }
+
+            if (state.HasSeenValidRpm && activeTargetPct.HasValue && activeTargetPct.Value > 0 && currentRpm.HasValue && currentRpm.Value < PumpStallRpmThreshold)
+            {
+                state.ConsecutiveStallTicks++;
+                if (state.ConsecutiveStallTicks >= 2)
+                {
+                    state.StallRecoveryTicks = 10;
+                    return true;
+                }
+            }
+
+            if (state.StallRecoveryTicks > 0)
+            {
+                state.StallRecoveryTicks--;
+                return true;
+            }
+
+            return false;
         }
 
         public static double? ComputeTargetPct(
@@ -149,10 +196,27 @@ namespace ControlHub
             Assert(Math.Abs(InterpolateCurve(pts, 65) - 75) < 0.01, "Curve upper segment 65C -> 75%");
             Assert(Math.Abs(InterpolateCurve(pts, 90) - 95) < 0.01, "Curve clamps above max point");
 
-            var pumpCfg = new ChannelConfig { Role = "pump", Mode = "fixed", FixedPct = 20, MinSafePct = 75, MaxSafePct = 100 };
+            var pumpCfg = new ChannelConfig { Role = "pump", Mode = "fixed", FixedPct = 15, MinSafePct = 20, MaxSafePct = 100 };
             var pumpSt = new ChannelControlState();
             double? pumpOut = ComputeTargetPct(pumpCfg, pumpSt, 40, 1, 1.0, false);
-            Assert(pumpOut.HasValue && pumpOut.Value >= 75.0, "Hard AIO pump floor blocks <75%");
+            Assert(pumpOut.HasValue && Math.Abs(pumpOut.Value - 30.0) < 0.01, "Hard AIO pump floor blocks <30%");
+
+            var pumpCfg40 = new ChannelConfig { Role = "pump", Mode = "fixed", FixedPct = 35, MinSafePct = 40, MaxSafePct = 100 };
+            var pumpSt40 = new ChannelControlState();
+            double? pumpOut40 = ComputeTargetPct(pumpCfg40, pumpSt40, 40, 1, 1.0, false);
+            Assert(pumpOut40.HasValue && Math.Abs(pumpOut40.Value - 40.0) < 0.01, "AIO pump honors custom MinSafePct (40%)");
+
+            // Pump stall guard: ignores pump that never had tach RPM
+            var noTachSt = new ChannelControlState();
+            bool stallNoTach = EvaluatePumpStall(pumpCfg40, noTachSt, 0, 40) || EvaluatePumpStall(pumpCfg40, noTachSt, 0, 40);
+            Assert(!stallNoTach, "Pump stall guard ignores channels without prior tach RPM");
+
+            // Pump stall guard: triggers 100% recovery after 2 consecutive <300 RPM ticks
+            var livePumpSt = new ChannelControlState();
+            EvaluatePumpStall(pumpCfg40, livePumpSt, 2400, 50); // establish valid tach
+            bool s1 = EvaluatePumpStall(pumpCfg40, livePumpSt, 0, 35); // tick 1
+            bool s2 = EvaluatePumpStall(pumpCfg40, livePumpSt, 0, 35); // tick 2 -> triggers recovery
+            Assert(!s1 && s2, "Pump stall guard triggers recovery on 2 consecutive <300 RPM ticks");
 
             var fanCfg = new ChannelConfig
             {

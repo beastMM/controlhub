@@ -381,7 +381,7 @@ namespace ControlHub
                 if (rpm > 4500)
                 {
                     role = "pump";
-                    minSafe = 75;
+                    minSafe = 35;
                     divisor = 3;
                     label = ctrl.Name + " (Auto: AIO Pump)";
                 }
@@ -406,7 +406,7 @@ namespace ControlHub
                     Label = label,
                     Role = role,
                     Mode = "bios", // Always start safely in BIOS mode for any newly discovered channel
-                    FixedPct = role == "pump" ? 80 : 50,
+                    FixedPct = 50,
                     MinSafePct = minSafe,
                     MaxSafePct = 100,
                     RpmDivisor = divisor,
@@ -491,6 +491,7 @@ namespace ControlHub
                         if (!string.IsNullOrEmpty(ch.FanId))
                             _fanSensors.TryGetValue(ch.FanId, out fanSensor);
 
+                        double? liveRpm = fanSensor != null && fanSensor.Value.HasValue ? (double?)Math.Round(fanSensor.Value.Value, 0) : null;
                         bool isIdentifying = _identifyJob != null && string.Equals(_identifyJob.ChannelId, ch.Id, StringComparison.OrdinalIgnoreCase);
                         int idSecs = isIdentifying ? Math.Max(1, (int)Math.Ceiling((_identifyJob.EndsUtc - now).TotalSeconds)) : 0;
 
@@ -503,6 +504,18 @@ namespace ControlHub
                         {
                             targetPct = CurveEngine.ComputeTargetPct(
                                 ch, st, srcTemp, _config.MovingAvgSamples, dt, snap.EmergencyActive);
+                        }
+
+                        // Active Pump Stall Guard: if a tach-monitored pump stalls (<300 RPM for 2 ticks), boost to 100%
+                        if (CurveEngine.EvaluatePumpStall(ch, st, liveRpm, targetPct))
+                        {
+                            targetPct = 100.0;
+                            st.LastOutputPct = 100.0;
+                            snap.EmergencyActive = true;
+                            string stallMsg = "PUMP STALL on " + ch.Label + " -> boosted 100%";
+                            snap.EmergencyReason = string.IsNullOrEmpty(snap.EmergencyReason)
+                                ? stallMsg
+                                : snap.EmergencyReason + " | " + stallMsg;
                         }
 
                         if (_isAdmin && ctrlSensor != null && ctrlSensor.Control != null)
@@ -530,7 +543,7 @@ namespace ControlHub
                             Role = ch.Role,
                             Mode = ch.Mode,
                             Source = ch.Source,
-                            Rpm = fanSensor != null && fanSensor.Value.HasValue ? (double?)Math.Round(fanSensor.Value.Value, 0) : null,
+                            Rpm = liveRpm,
                             RpmDivisor = ch.RpmDivisor < 1 ? 1 : ch.RpmDivisor,
                             CurrentPct = ctrlSensor != null && ctrlSensor.Value.HasValue ? (double?)Math.Round(ctrlSensor.Value.Value, 1) : null,
                             TargetPct = targetPct,

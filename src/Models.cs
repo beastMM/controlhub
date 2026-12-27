@@ -148,9 +148,9 @@ namespace ControlHub
             {
                 Key = "quiet",
                 Name = "Quiet / Desktop",
-                Description = "Protected AIO pump (>=80%) and low-noise hysteresis fan curve.",
+                Description = "Low-noise AIO pump (50% with stall guard) and gentle hysteresis fan curve.",
                 PumpMode = "fixed",
-                PumpFixedPct = 80,
+                PumpFixedPct = 50,
                 FanMode = "curve",
                 FanSource = "cpu_pkg",
                 FanCurve = new List<CurvePoint>
@@ -166,12 +166,12 @@ namespace ControlHub
             {
                 Key = "balanced",
                 Name = "Balanced",
-                Description = "Progressive AIO pump (80-100%) and smooth CPU-driven cooling.",
+                Description = "Progressive AIO pump (50-100% with stall guard) and smooth CPU-driven cooling.",
                 PumpMode = "curve",
                 PumpCurve = new List<CurvePoint>
                 {
-                    new CurvePoint { Temp = 40, Pct = 80 },
-                    new CurvePoint { Temp = 60, Pct = 90 },
+                    new CurvePoint { Temp = 35, Pct = 50 },
+                    new CurvePoint { Temp = 55, Pct = 70 },
                     new CurvePoint { Temp = 72, Pct = 100 }
                 },
                 FanMode = "curve",
