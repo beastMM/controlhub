@@ -346,7 +346,7 @@ namespace ControlHub
 
         public TelemetrySnapshot()
         {
-            Version = "1.0.0";
+            Version = "1.1.0";
             PowerPlans = new List<PowerPlanInfo>();
             ConflictingProcesses = new List<string>();
             CpuCores = new List<CoreTelemetry>();

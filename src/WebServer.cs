@@ -78,7 +78,7 @@ namespace ControlHub
                 // Minimal unauthenticated liveness check (no hardware data exposed)
                 if (path == "/api/health" && method == "GET")
                 {
-                    WriteJson(ctx.Response, 200, new { ok = true, version = "1.0.0" });
+                    WriteJson(ctx.Response, 200, new { ok = true, version = "1.1.0" });
                     return;
                 }
 

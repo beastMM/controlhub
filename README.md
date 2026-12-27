@@ -8,7 +8,7 @@ ControlHub auto-discovers your motherboard Super I/O chip (Nuvoton, ITE, Winbond
 
 - **Universal Hardware Auto-Discovery:** Works on any supported Windows 10/11 desktop without hardcoded motherboard or GPU profiles. Newly discovered headers always start safely in `BIOS Auto`.
 - **AIO Pump & Fan Safety Engine:**
-  - Hard minimum floor (`>= 30%`, customizable per channel) plus **Active Pump Stall Guard** (instantly boosts to `100%` if a tach-monitored pump drops below 300 RPM for 2 consecutive ticks).
+  - Hard minimum floor (`>= 50%`, customizable per channel) plus **Active Pump Stall Guard** (instantly boosts to `100%` and auto-raises `Min%` by `+10%` if a tach-monitored pump drops below 300 RPM for 2 consecutive ticks, preventing stall loops).
   - Optional tachometer RPM divisor (`÷1`, `÷2`, `÷3`) for multi-pulse AIO pumps.
   - Asymmetric hysteresis, moving-average smoothing, and smooth ramp-rate limiting to stop fan revving.
   - **Thermal Emergency Override:** Exceeding configurable CPU, Board/VRM, or GPU thresholds overrides all curves and drives controllable headers to `100%`.

@@ -165,6 +165,8 @@ namespace ControlHub
                     {
                         if (ch.RpmDivisor < 1 || ch.RpmDivisor > 4) ch.RpmDivisor = 1;
                         if (ch.MinSafePct < 0) ch.MinSafePct = 0;
+                        if (string.Equals(ch.Role, "pump", StringComparison.OrdinalIgnoreCase) && ch.MinSafePct < CurveEngine.PumpHardFloorPct)
+                            ch.MinSafePct = CurveEngine.PumpHardFloorPct;
                         if (ch.MaxSafePct > 100 || ch.MaxSafePct <= 0) ch.MaxSafePct = 100;
                     }
                 }
@@ -381,7 +383,7 @@ namespace ControlHub
                 if (rpm > 4500)
                 {
                     role = "pump";
-                    minSafe = 35;
+                    minSafe = 50;
                     divisor = 3;
                     label = ctrl.Name + " (Auto: AIO Pump)";
                 }
@@ -506,13 +508,19 @@ namespace ControlHub
                                 ch, st, srcTemp, _config.MovingAvgSamples, dt, snap.EmergencyActive);
                         }
 
-                        // Active Pump Stall Guard: if a tach-monitored pump stalls (<300 RPM for 2 ticks), boost to 100%
-                        if (CurveEngine.EvaluatePumpStall(ch, st, liveRpm, targetPct))
+                        // Active Pump Stall Guard: if a tach-monitored pump stalls (<300 RPM for 2 ticks), boost to 100% and auto-raise MinSafePct
+                        bool floorRaised;
+                        if (CurveEngine.EvaluatePumpStall(ch, st, liveRpm, targetPct, out floorRaised))
                         {
                             targetPct = 100.0;
                             st.LastOutputPct = 100.0;
                             snap.EmergencyActive = true;
                             string stallMsg = "PUMP STALL on " + ch.Label + " -> boosted 100%";
+                            if (floorRaised)
+                            {
+                                PersistConfigLocked();
+                                stallMsg += " (Min% raised to " + ch.MinSafePct + "%)";
+                            }
                             snap.EmergencyReason = string.IsNullOrEmpty(snap.EmergencyReason)
                                 ? stallMsg
                                 : snap.EmergencyReason + " | " + stallMsg;

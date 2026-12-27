@@ -21,7 +21,7 @@ Because ControlHub accesses low-level hardware monitoring and fan control regist
    - Static file serving canonicalizes paths against `webRoot` to block directory traversal.
    - External invocations (`powercfg.exe`, `MSIAfterburner.exe`) enforce strict allowlists (validated system GUIDs and integer slots `1..5`).
 7. **Thermal Failsafes:**
-   - Hard minimum PWM/DC floor for AIO pumps (`>= 30%`, customizable via `MinSafePct`) plus real-time **Pump Stall Guard** (automatic 100% boost if a monitored pump drops below 300 RPM for 2 consecutive ticks).
+   - Hard minimum PWM/DC floor for AIO pumps (`>= 50%`, customizable via `MinSafePct`) plus real-time **Pump Stall Guard** (automatic 100% boost and `+10%` anti-loop floor bump if a monitored pump drops below 300 RPM for 2 consecutive ticks).
    - Emergency 100% fan override if CPU, Board, or GPU temperatures exceed safety limits.
    - Automatic `SetDefault()` hardware handoff back to BIOS on clean exit or Windows shutdown.
 
